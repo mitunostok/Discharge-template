@@ -862,6 +862,7 @@ if(/^https?:$/.test(location.protocol)&&!/claude\.(ai|site)|claudeusercontent/.t
   add('manifest','manifest.webmanifest');add('icon','icons/icon.svg');add('apple-touch-icon','icons/icon-192.png');
   addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
+if(!/^https?:$/.test(location.protocol)||/claude\.(ai|site)|claudeusercontent/.test(location.hostname)){const b=$('bSave');if(b&&/claude\.(ai|site)|claudeusercontent/.test(location.hostname))b.hidden=true}
 const H=window.claude&&window.claude.hot;
 function start(d){
   if(d&&d.id&&T.some(t=>t.id===d.id)){S={id:d.id,f:d.f||defaults(T.find(t=>t.id===d.id)),ed:d.ed||{},doc:d.doc||'',dmode:d.dmode||'replace'};drawList();drawFields();drawBoxes();}
