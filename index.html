@@ -793,6 +793,29 @@ const CWT={"age": "PATIENT'S CONDITION IMPROVED GRADUALLY WITH TREATMENT. AT DIS
 T.forEach(t=>{if(CWT[t.id])t.cwt=CWT[t.id]});
 /* doctors' own templates take the fuller line of the Claude version for the same procedure */
 T.forEach(t=>{if(t.cwt||t.id==='blank')return;const c=T.find(x=>CWT[x.id]&&procOf(x)===procOf(t));if(!c)return;let w=CWT[c.id];if(String(t.cw)==='2')w=w.replace(/\b(THE PATIENT|SHE|THE MOTHER) IS /,'$1 IS CONSCIOUS, ALERT, ORIENTED, ');t.cwt=w});
+/* medicine lines in plain words for the patient */
+function plainMed(line){
+  let l=String(line).toUpperCase().trim();const dot=/\.$/.test(l);l=l.replace(/\.$/,'');
+  if(!/^(TAB|CAP|SYR|SYP|OINT|INJ|INHALER|MDI|ROTACAP|NASAL|SACHET|POWDER|LACTONIC|ISABGOL|ORS|APPLY|XYLOMIST|GEL|CREAM|DROP|EYE|EAR|SUPP)/.test(l))return line;
+  const F={OD:'ONCE DAILY',BD:'TWO TIMES DAILY',TD:'THREE TIMES DAILY',TDS:'THREE TIMES DAILY',TID:'THREE TIMES DAILY',QDS:'FOUR TIMES DAILY',QID:'FOUR TIMES DAILY'},W={PC:'AFTER MEAL',AC:'BEFORE MEAL',HS:'AT BEDTIME'};
+  l=l.replace(/^TAB\s+/,'TAB. ').replace(/^CAP\s+/,'CAP. ').replace(/^(SYR|SYP)\.?\s+/,'SYR. ').replace(/^OINT\s+/,'OINT. ');
+  l=l.replace(/\bX\s*(\d[\d\-]*\s*(DAYS?|WEEKS?|MONTHS?))/g,', FOR $1');
+  l=l.replace(/\b(OD|BD|TDS|TD|TID|QDS|QID)\s*,?\s*(PC|AC|HS)\b/g,(_,f,w)=>F[f]+', '+W[w]);
+  l=l.replace(/\b(OD|BD|TDS|TID|QDS|QID)\b/g,f=>F[f]);
+  l=l.replace(/\bAT HS\b/g,'AT BEDTIME').replace(/\bHS\b/g,'AT BEDTIME').replace(/\bBED TIME\b/g,'BEDTIME');
+  l=l.replace(/\bBBF\b/g,'ONCE DAILY, BEFORE BREAKFAST');
+  l=l.replace(/\bTHEN SOS\b/g,'THEN ONLY WHEN NEEDED').replace(/\bAND SOS\b/g,'AND THEN ONLY WHEN NEEDED').replace(/\bSOS (IF|FOR) /g,'ONLY WHEN NEEDED FOR ').replace(/\bSOS\b/g,'ONLY WHEN NEEDED');
+  l=l.replace(/\bTWICE\s*\/\s*DAY\b/g,'TWO TIMES DAILY').replace(/\bTWICE DAILY\b/g,'TWO TIMES DAILY').replace(/\bTHRICE DAILY\b/g,'THREE TIMES DAILY').replace(/\b2-3 TIMES DAILY\b/g,'TWO TO THREE TIMES DAILY').replace(/\b2 TIMES DAILY\b/g,'TWO TIMES DAILY').replace(/\b3 TIMES DAILY\b/g,'THREE TIMES DAILY');
+  l=l.replace(/\bAFTER FOOD\b/g,'AFTER MEAL').replace(/\bBEFORE FOOD\b/g,'BEFORE MEAL');
+  l=l.replace(/\b1 TAB\b/g,'1 TABLET').replace(/\b(\d+) TABS\b/g,'$1 TABLETS').replace(/\b1 CAP\b/g,'1 CAPSULE').replace(/\b1 TSF\b/g,'1 TEASPOON').replace(/\bTSF\b/g,'TEASPOONS').replace(/\bS\/C\b/g,'UNDER THE SKIN');
+  l=l.replace(/(?<=[^,(])\s+(ONCE DAILY|TWO TIMES DAILY|THREE TIMES DAILY|FOUR TIMES DAILY|TWO TO THREE TIMES DAILY|ONCE WEEKLY|ONLY WHEN NEEDED|AT BEDTIME|AFTER MEAL|BEFORE MEAL|BEFORE BREAKFAST|AFTER BREAKFAST|AFTER LUNCH|AFTER DINNER)\b/g,', $1');
+  l=l.replace(/(?<=[^,(])\s+FOR (\d)/g,', FOR $1').replace(/\b(THEN|MAXIMUM|AND|TO), /g,'$1 ');
+  l=l.replace(/,\s*,/g,',').replace(/\s+,/g,',').replace(/\s{2,}/g,' ').replace(/,(\S)/g,', $1').replace(/(\d), (\d{3})/g,'$1,$2');
+  return l+(dot?'.':'');
+}
+function plainAdv(l){return String(l).replace(/\bTHRICE\s*\/\s*DAY\b/g,'THREE TIMES DAILY').replace(/\bTWICE\s*\/\s*DAY\b/g,'TWO TIMES DAILY').replace(/\bBDPC\b/g,'TWO TIMES DAILY').replace(/\bTDPC\b/g,'THREE TIMES DAILY').replace(/\bODPC\b/g,'ONCE DAILY').replace(/\bX\s*(\d[\d\-]*\s*(DAYS?|WEEKS?|MONTHS?))/g,'FOR $1').replace(/^TCA (\d)/,'COME FOR REVIEW AFTER $1').replace(/^INFORM SOS\b/,'INFORM IF ANY PROBLEM').replace(/\bFOR COUGH SOS\b/,'WHEN NEEDED FOR COUGH')}
+T.forEach(t=>{if(Array.isArray(t.meds))t.meds=t.meds.map(plainMed)});
+T.forEach(t=>{['af','adv'].forEach(k=>{if(Array.isArray(t[k]))t[k]=t[k].map(plainAdv)})});
 const PMH=['SYSTEMIC HYPERTENSION','TYPE 2 DIABETES MELLITUS','HYPOTHYROIDISM','CORONARY ARTERY DISEASE','CHRONIC KIDNEY DISEASE','COPD','BRONCHIAL ASTHMA'];
 const BOX=[['dx','Final Diagnosis','L'],['hpi','Chief Complaints & History of Present Illness','L'],['pmh','Past Medical History','L'],['al','Allergy','L'],['course','Course in Hospital','L'],['cond','Cond. At Discharge','R'],['adv','Advice at Discharge','R'],['med','Medicine Advice','R']];
 const LAB={d2:'Days to improve',dis:'Status at discharge',adm:'Admission date',dur:'Duration of complaints',op:'Date of surgery / delivery',exam:'Examination findings',inv:'Investigation findings',tx:'Treatment given',proc:'Procedure',anaes:'Anaesthesia',post:'After surgery / delivery',rev:'Review after (days)',rep:'Repeat tests after (days)',al:'Allergy',cw:'Condition at discharge wording',pmx:'Other past history, e.g. HISTORY OF ... (one per line)',home:'Other home medications (one per line)'};
@@ -868,10 +891,10 @@ function gen(){
     if(ts.length) a.push((t.tl||'BLOOD INVESTIGATIONS')+' AFTER {rep} DAYS:',...ts.map((x,i)=>i<ts.length-1?'~'+x:x));
     a.push(t.revl||(ts.length?'REVIEW AFTER {rev} DAYS WITH ALL INVESTIGATION REPORTS':'REVIEW AFTER {rev} DAYS'),t.sos||'REPORT TO ER SOS');
   }
-  o.adv=fmt(fill(a.join('\n')));
+  o.adv=fmt(fill(a.map(plainAdv).join('\n')));
   const hm=String(f.home||'').split('\n').filter(l=>l.trim());
   const dl=D?lines(D.meds):[];
-  const meds=dl.length?(S.dmode==='add'?[...t.meds,...dl]:dl):t.meds;
+  const meds=(dl.length?(S.dmode==='add'?[...t.meds,...dl]:dl):t.meds).map(plainMed);
   o.med=fmt([...meds,...(hm.length?['OTHER HOME MEDICATIONS:',...hm]:[]),'CONTINUE OTHER REGULAR HOME MEDICATIONS AS ADVISED'].join('\n'));
   return o;
 }
