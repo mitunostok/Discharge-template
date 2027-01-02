@@ -795,6 +795,14 @@ C('tlhonly_c','Obs & Gyn','TLH',{dx1:'ADENOMYOSIS WITH ABNORMAL UTERINE BLEEDING
  cwt:'PATIENT TOLERATED CHEMOTHERAPY WELL, IS AFEBRILE, CLINICALLY AND HEMODYNAMICALLY STABLE, AND IS BEING DISCHARGED IN SATISFACTORY CONDITION',
  af:['REST AND NUTRITIOUS DIET','REGULAR DRESSING OF WOUND','METROGYL-P OINTMENT TO BE APPLIED ON THE WOUND AS EXPLAINED','REVIEW AFTER {rv} WITH CBC, LFT, UREA AND CREATININE REPORTS','IN CASE OF FEVER, BLEEDING, VOMITING OR ANY EMERGENCY, REPORT TO EMERGENCY SOS'],
  meds:['TAB. PAN 40 MG 1 TABLET, ONCE DAILY, BEFORE BREAKFAST, FOR 7 DAYS','TAB. ONDANSETRON 8 MG 1 TABLET, TWO TIMES DAILY, FOR 5 DAYS','TAB. DEXAMETHASONE 4 MG 1 TABLET, ONCE DAILY, AFTER BREAKFAST, FOR 3 DAYS','TAB. MULTIVITAMIN 1 TABLET, ONCE DAILY, AFTER MEAL, TO CONTINUE','TAB. IRON AND FOLIC ACID 1 TABLET, TWO TIMES DAILY, AFTER MEAL, TO CONTINUE','INJ. G-CSF 300 MCG UNDER THE SKIN, ONCE DAILY, FOR 2 DAYS']},
+{id:'neo_lama_debdeep',g:'Paediatrics',k:'m',n:'Neonatal LAMA, severe IUGR with birth asphyxia (Dr. Debdeep)',p:'Neonatal LAMA (severe IUGR, birth asphyxia)',src:'From Dr. Debdeep\'s handwritten notes (surname to be confirmed)',
+ x:[{k:'wt',l:'Birth weight',d:''},{k:'ap1',l:'APGAR at 1 min',d:''},{k:'ap5',l:'APGAR at 5 min',d:''},{k:'d1',l:'Day 1 date',t:'date',d:''},{k:'crp',l:'CRP',d:''},{k:'sbr',l:'SBR',d:''}],
+ dx:'SEVERE IUGR WITH ASPHYXIA NEONATORUM\nEARLY SEPSIS (CRP RAISED)\nDISCHARGED AGAINST MEDICAL ADVICE (LAMA)',
+ hpi:['INDICATION: SEVERE IUGR','BIRTH WEIGHT {wt}','AT BIRTH, BABY CRIED AFTER 30-45 SECONDS','ASPHYXIA NEONATORUM; RESUSCITATION REQUIRED','APGAR AT 1 MIN {ap1}/10, AT 5 MIN {ap5}/10','BABY DEVELOPED GRUNTING'],
+ course:['MANAGEMENT: O2 IN SITU (NASAL CANNULA - HOOD BOX). CBG - WNL','D1 ({d1}): O2, IV FLUID, INJ. TAXIM. HEPA B GIVEN','D2: CXR - NAD. BLOOD CRP RAISED - {crp} MG/L (EARLY SEPSIS). PATIENT PARTY REFUSING NICU STAY','D3: SAME MANAGEMENT CONTINUED. O2 WITHDRAWN. ORAL FEEDING STARTED SLOWLY. PATIENT PARTY REQUESTING TO SHIFT THE BABY TO MOTHER\'S SIDE','D4: SBR - {sbr} MG/DL. PATIENT PARTY WANTS THE BABY TO BE DISCHARGED. BABY RECEIVED PRIMARY VACCINATION','BABY IS BEING DISCHARGED ON THE REQUEST OF PATIENT PARTY, AGAINST MEDICAL ADVICE (LAMA)'],
+ cwt:'AT DISCHARGE, THE BABY IS OFF OXYGEN AND ON ORAL FEEDS, WITH BREAST FEEDING ESTABLISHED. BABY IS BEING DISCHARGED AGAINST MEDICAL ADVICE (LAMA) ON THE REQUEST OF PATIENT PARTY',
+ af:['CONTINUE ANTIBIOTICS FOR 4 DAYS MORE, THEN CHECK CRP','PHOTOTHERAPY FOR 24 HOURS','EEG OF BRAIN','ROP','OAE','CONTINUE MEDICATION AS ADVISED','BREAST FEED ESTABLISHED; CONTINUE BREAST FEEDING','BLOOD FOR SBR, NEW BORN SCREENING, FT4 AND TSH AFTER 3 DAYS','REPORT TO EMERGENCY SOS'],
+ meds:['[MEDICINES AS ADVISED, WITH DOSE BY WEIGHT]'],medEnd:''},
 /* ---- Blank ---- */
 {id:'blank',g:'Other',n:'Blank (write your own)',dur:'',
  dx:'[DIAGNOSIS]',cc:'[COMPLAINTS]',hpi:['[COMPLAINTS] FOR {dur}'],exam:'',inv:'',tx:'',
@@ -907,7 +915,7 @@ function gen(){
   const hm=String(f.home||'').split('\n').filter(l=>l.trim());
   const dl=D?lines(D.meds):[];
   const meds=(dl.length?(S.dmode==='add'?[...t.meds,...dl]:dl):t.meds).map(plainMed);
-  o.med=fmt([...meds,...(hm.length?['OTHER HOME MEDICATIONS:',...hm]:[]),'CONTINUE OTHER REGULAR HOME MEDICATIONS AS ADVISED'].join('\n'));
+  o.med=fmt([...meds,...(hm.length?['OTHER HOME MEDICATIONS:',...hm]:[]),t.medEnd!=null?t.medEnd:'CONTINUE OTHER REGULAR HOME MEDICATIONS AS ADVISED'].filter(Boolean).join('\n'));
   return o;
 }
 
@@ -1048,7 +1056,7 @@ if(window.claude&&typeof claude.use==='function'){
   }).catch(()=>{});
 }
 
-const GORDER=['Medicine','Surgery','Orthopaedics','Obs & Gyn','ENT','Oncology','Other'];
+const GORDER=['Medicine','Surgery','Orthopaedics','Obs & Gyn','Paediatrics','ENT','Oncology','Other'];
 function procOf(t){return t.p||t.n.replace(/\s*\([^)]*\)\s*$/,'')}
 function tagOf(t){const m=/\(([^)]*)\)\s*$/.exec(t.n);return t.p&&!t.src?'Claude\'s draft':(m?m[1]:t.n)}
 function drawList(){
