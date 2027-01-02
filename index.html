@@ -81,6 +81,22 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
       <p class="note" id="tsrc" style="margin:0 0 8px"></p>
       <p class="sub">Change anything here and the boxes below update. Empty blanks show in [BRACKETS].</p>
       <div class="fields" id="fields"></div>
+      <details id="tplMan">
+        <summary>Edit this template</summary>
+        <p class="note" style="margin-top:0">Change the template itself and save it, so it opens this way every time. Words in {curly brackets} are the blanks above; keep them, or type fixed words in their place. Don't type a patient's name or details here, because this is saved for every patient.</p>
+        <p class="note" id="eKeys"></p>
+        <div class="fields" style="margin-top:10px">
+          <label class="wide">Final diagnosis<textarea id="eDx" rows="2"></textarea></label>
+          <label class="wide">Chief complaints &amp; HPI (one per line)<textarea id="eHpi" rows="3"></textarea></label>
+          <label class="wide">Past medical history to start with (one per line, optional)<textarea id="ePmx" rows="2"></textarea></label>
+          <label class="wide">Course in hospital (one sentence per line)<textarea id="eCourse" rows="8"></textarea></label>
+          <label class="wide">Advice at discharge (one per line)<textarea id="eAdv" rows="6"></textarea></label>
+          <label class="wide">Medicines (one per line)<textarea id="eMeds" rows="6"></textarea></label>
+          <label>Doctor's name for a new copy<input type="text" id="eDoc" placeholder="e.g. Dr. A. Sen"></label>
+        </div>
+        <div class="bar" style="margin-top:10px"><button class="btn" id="eSave">Save changes</button><button class="btn lite" id="eNew">Save as new template</button><button class="btn lite" id="eOrig">Back to original</button><button class="btn lite" id="eDel">Delete this template</button><span class="note" id="eMsg" style="margin:0"></span></div>
+        <p class="note" id="eWhere"></p>
+      </details>
     </section>
     <section class="card" id="docCard">
       <h2>Doctor's fixed format</h2>
@@ -91,7 +107,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
       </div>
       <p class="note" id="docWhere"></p>
       <details id="docMan">
-        <summary>Add or edit a doctor</summary>
+        <summary>Add or edit a doctor, and backup</summary>
         <div class="fields" style="margin-top:10px">
           <label>Doctor's name<input type="text" id="dName" placeholder="e.g. DR. A. SEN"></label>
           <label class="wide">Fixed medicines (one per line)<textarea id="dMeds" rows="6"></textarea></label>
@@ -100,7 +116,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
         <div class="bar" style="margin-top:10px"><button class="btn" id="dSave">Save doctor</button><button class="btn lite" id="dFromBox">Fill from Medicine box</button><button class="btn lite" id="dNew">New doctor</button><button class="btn lite" id="dDel">Delete</button><span class="note" id="dMsg" style="margin:0"></span></div>
         <div style="margin-top:16px">
           <b style="font-size:14px">Backup</b>
-          <p class="note" style="margin-top:2px">Saved doctors live only in this browser, like your Hisab app. Save a backup file now and then (or copy the backup text), and restore it here on any other computer. You can also send it to me to build these doctors into the page for good.</p>
+          <p class="note" style="margin-top:2px">Saved doctors and your edited templates live only in this browser, like your Hisab app. Save a backup file now and then (or copy the backup text), and restore it here on any other computer. You can also send it to me to build these doctors into the page for good.</p>
           <div class="bar" style="margin:8px 0"><button class="btn" id="bSave">Save backup file</button><button class="btn lite" id="bOpen">Restore from file</button><button class="btn lite" id="bCopy">Copy backup text</button><button class="btn lite" id="bRestore">Restore from pasted text</button></div>
           <input type="file" id="bFile" accept=".json,application/json,text/plain" hidden>
           <p class="note" id="bLast" style="margin-top:0"></p>
@@ -799,13 +815,13 @@ function fieldsOf(t){
   (t.x||[]).forEach(x=>push(x.k,x.t||'text',x.l));
   ['exam','inv','tx'].forEach(k=>push(k,'area'));push('d2','text');push('dis','area');push('proc','text');push('anaes','text');push('post','text');
   L.push(['al','text'],['cw','select']);push('rev','number');
-  if(t.tests)L.push(['rep','number']);
+  if(u.has('rep')||(!t.af&&t.tests))L.push(['rep','number']);
   L.push(['pm','pm'],['pmx','area'],['home','area']);
   return L;
 }
 function defaults(t){
   const f={cw:t.cw||'0',al:'NOT KNOWN',rev:t.rev||7,rep:t.rep||7,pm:{}};
-  ['dur','exam','inv','tx','proc','anaes','post','dis'].forEach(k=>{if(t[k]!=null)f[k]=t[k]});if(t.prog)f.d2=t.d2||'2';
+  ['dur','exam','inv','tx','proc','anaes','post','dis'].forEach(k=>{if(t[k]!=null)f[k]=t[k]});if(t.prog)f.d2=t.d2||'2';if(t.pmx)f.pmx=t.pmx;
   (t.x||[]).forEach(x=>f[x.k]=x.d);
   return f;
 }
@@ -834,6 +850,7 @@ function gen(){
   if(t.af){
     a=[...t.af];
     if(dm&&!a.some(l=>/DIABETIC/.test(l))){const i=a.findIndex(l=>/(NORMAL|BLAND|NUTRITIOUS) DIET/.test(l));if(i>=0)a[i]=a[i].replace(/(TAKE )?(NORMAL|BLAND|NUTRITIOUS) DIET/,'DIABETIC DIET');else a.splice(Math.min(1,a.length),0,'DIABETIC DIET')}
+    if(dm&&!a.some(l=>/FBS|FASTING/.test(l))){const h=a.findIndex(l=>/AFTER \{rep\} DAYS:$/.test(l));if(h>=0){let j=h+1;while(j<a.length&&a[j][0]==='~')j++;if(j<a.length){a[j]='~'+a[j];a.splice(j+1,0,'~FASTING BLOOD SUGAR (FBS)','POSTPRANDIAL BLOOD SUGAR (PPBS)')}}}
     if(D)lines(D.adv).forEach(l=>{if(!a.some(y=>same(y,l)))a.splice(a.length-1,0,l)});
   }else{
     a=['ADEQUATE REST'];
@@ -889,20 +906,23 @@ function delDoc(){
   const rec=saved.find(x=>x.id===editing);saved=saved.filter(x=>x.id!==editing);
   if(S.doc===editing)S.doc='';editDoc(null);drawDocs();update();persist(rec,true).then(t=>msg(t.replace('Saved','Deleted; change saved')));
 }
-function lastBackup(){let t=null;try{t=localStorage.getItem('dt_lastbackup')}catch(e){}$('bLast').textContent=t?'Last backup file: '+new Date(+t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+'.':(saved.length?'No backup file saved yet.':'')}
+function lastBackup(){let t=null;try{t=localStorage.getItem('dt_lastbackup')}catch(e){}$('bLast').textContent=t?'Last backup file: '+new Date(+t).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})+'.':(saved.length||TS.mine.length||Object.keys(TS.over).length?'No backup file saved yet.':'')}
 function saveFile(btn){
-  const d=new Date(),name='discharge-doctors-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(saved,null,2)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  const d=new Date(),name='discharge-backup-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(backupObj(),null,2)],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
     try{localStorage.setItem('dt_lastbackup',String(Date.now()))}catch(e){}lastBackup();msg('Backup file saved to your Downloads folder.')}
   catch(e){msg('This view cannot save files. Use Copy backup text instead.')}
 }
+function backupObj(){return {doctors:saved,templates:TS}}
 function restoreText(txt){$('bText').value=txt;restore()}
 function restore(){
-  let arr;try{arr=JSON.parse($('bText').value.trim())}catch(e){msg('That text is not a backup from this page');return}
+  let arr,tp=null;try{arr=JSON.parse($('bText').value.trim())}catch(e){msg('That text is not a backup from this page');return}
+  if(arr&&!Array.isArray(arr)&&typeof arr==='object'){tp=tsClean(arr.templates);arr=Array.isArray(arr.doctors)?arr.doctors:[]}
   if(!Array.isArray(arr)){msg('That text is not a backup from this page');return}
+  let tn=0;if(tp){Object.keys(tp.over).forEach(k=>{TS.over[k]=tp.over[k];tn++});tp.mine.forEach(m=>{const i=TS.mine.findIndex(x=>x.id===m.id);if(i>=0)TS.mine[i]=m;else TS.mine.push(m);tn++});if(tn){refresh(S.id);tplPersist()}}
   const recs=arr.filter(d=>d&&d.name).map(clean);
   recs.forEach(r=>{const i=saved.findIndex(x=>x.id===r.id);if(i>=0)saved[i]=r;else saved.push(r)});
-  drawDocs();update();Promise.all(recs.map(r=>persist(r))).then(t=>msg(recs.length+' doctor(s) restored. '+(t[0]||'')));
+  drawDocs();update();Promise.all(recs.map(r=>persist(r))).then(t=>msg(recs.length+' doctor(s)'+(tn?' and '+tn+' template(s)':'')+' restored. '+(t[0]||'')));
 }
 if(window.claude&&typeof claude.use==='function'){
   claude.use('db').then(db=>{
@@ -915,6 +935,74 @@ if(window.claude&&typeof claude.use==='function'){
         local.forEach(l=>{rows.push(l);db.doc('doctors/'+l.id).set(l).catch(()=>{})});
         if(local.length)try{localStorage.removeItem('dt_doctors')}catch(e){}}
       saved=rows;drawDocs();update();
+    },()=>{});
+  }).catch(()=>{});
+}
+
+/* ---- Your edited templates ---- */
+const EF=['n','dx','hpi','course','af','meds','pmx'];
+const ORIG={};T.forEach(t=>{ORIG[t.id]=JSON.parse(JSON.stringify(EF.reduce((o,k)=>{if(t[k]!==undefined)o[k]=t[k];return o},{})))});
+let TS={over:{},mine:[]};
+function tsClean(v){const o={over:{},mine:[]};if(v&&typeof v==='object'){if(v.over&&typeof v.over==='object')Object.keys(v.over).forEach(k=>{if(ORIG[k])o.over[k]=v.over[k]});if(Array.isArray(v.mine))o.mine=v.mine.filter(m=>m&&m.id&&m.n&&Array.isArray(m.hpi)&&Array.isArray(m.meds))}return o}
+function tsGet(){try{return tsClean(JSON.parse(localStorage.getItem('dt_templates')||'null'))}catch(e){return tsClean(null)}}
+function tsSet(){try{localStorage.setItem('dt_templates',JSON.stringify(TS));return true}catch(e){return false}}
+TS=tsGet();
+function applyTpl(){
+  for(let i=T.length-1;i>=0;i--)if(T[i].user)T.splice(i,1);
+  T.forEach(t=>{const o=ORIG[t.id];if(!o)return;EF.forEach(k=>{if(o[k]!==undefined)t[k]=JSON.parse(JSON.stringify(o[k]));else delete t[k]});const v=TS.over[t.id];if(v)EF.forEach(k=>{if(k!=='n'&&v[k]!==undefined)t[k]=v[k]})});
+  const bi=T.findIndex(t=>t.id==='blank');TS.mine.forEach(m=>T.splice(bi<0?T.length:bi,0,Object.assign(JSON.parse(JSON.stringify(m)),{user:true})));
+}
+function autoAdv(t){
+  const a=['ADEQUATE REST'];if(t.diet)a.push(t.diet);a.push('TAKE MEDICATIONS AS ADVISED',...(t.adv||[]));
+  const ts=[].concat(t.tests||[]);
+  if(ts.length)a.push((t.tl||'BLOOD INVESTIGATIONS')+' AFTER {rep} DAYS:',...ts.map((x,i)=>i<ts.length-1?'~'+x:x));
+  a.push(t.revl||(ts.length?'REVIEW AFTER {rev} DAYS WITH ALL INVESTIGATION REPORTS':'REVIEW AFTER {rev} DAYS'),t.sos||'REPORT TO ER SOS');return a;
+}
+function rawOf(t){return {dx:t.dx,hpi:t.hpi.join('\n'),pmx:t.pmx||'',course:(t.course||defCourse(t)).join('\n'),af:(t.af||autoAdv(t)).join('\n'),meds:t.meds.join('\n')}}
+const eLines=id=>$(id).value.split('\n').map(l=>l.trim()).filter(Boolean);
+function readEd(){return {dx:eLines('eDx').join('\n'),hpi:eLines('eHpi'),pmx:eLines('ePmx').join('\n'),course:eLines('eCourse'),af:eLines('eAdv'),meds:eLines('eMeds')}}
+function eMsg(x){$('eMsg').textContent=x}
+function drawEdit(){
+  const t=cur(),r=rawOf(t);
+  $('eDx').value=r.dx;$('eHpi').value=r.hpi;$('ePmx').value=r.pmx;$('eCourse').value=r.course;$('eAdv').value=r.af;$('eMeds').value=r.meds;
+  const ks=fieldsOf(t).filter(([k,ty])=>!['pm','select'].includes(ty)&&!['al','pmx','home'].includes(k));
+  $('eKeys').textContent=ks.length?'Blanks in this case: '+ks.map(([k,,l])=>'{'+k+'} '+(l||LAB[k]||k).toLowerCase()).join(', ')+'.':'';
+  $('eOrig').hidden=!!t.user||!TS.over[t.id];$('eDel').hidden=!t.user;$('eSave').hidden=t.id==='blank';
+  $('eWhere').textContent=(dbh?'Edits are kept in your Claude account.':'Edits are kept in this browser on this computer. Save a backup file to keep a copy.')+(t.user?' This is your own template.':TS.over[t.id]?' You have edited this template.':'');
+}
+function tplPersist(){
+  if(dbh){const rows=[...Object.keys(TS.over).map(k=>({id:'o_'+k.replace(/[^\w-]/g,'_'),kind:'over',tid:k,rec:JSON.stringify(TS.over[k])})),...TS.mine.map(m=>({id:'m_'+String(m.id).replace(/[^\w-]/g,'_'),kind:'mine',tid:m.id,rec:JSON.stringify(m)}))];
+    return dbh.collection('templates').get().then(q=>Promise.all([...q.docs.filter(d=>!rows.some(r=>r.id===d.id)).map(d=>dbh.doc('templates/'+d.id).delete()),...rows.map(r=>dbh.doc('templates/'+r.id).set({kind:r.kind,tid:r.tid,rec:r.rec}))])).then(()=>{tsSet();return 'Saved to your Claude account'}).catch(()=>tsSet()?'Could not reach your account, so it is saved in this browser only':'Could not save. Copy the backup text');}
+  return Promise.resolve(tsSet()?'Saved in this browser':'This view cannot save. Copy the backup text');
+}
+function refresh(id){applyTpl();const t=T.find(x=>x.id===id);if(!t){pick('age');return}S.id=id;S.f=Object.assign(defaults(t),S.f);S.ed={};drawList();drawFields();drawBoxes();remember()}
+function eSave(){
+  const t=cur(),e=readEd();
+  if(!e.hpi.length||!e.course.length){eMsg('Complaints and course cannot be empty');return}
+  if(t.user){const m=TS.mine.find(x=>x.id===t.id);Object.assign(m,e)}else TS.over[t.id]=e;
+  refresh(t.id);tplPersist().then(eMsg);
+}
+function eNew(){
+  const t=cur(),e=readEd(),doc=$('eDoc').value.trim();
+  if(!doc){eMsg('Type the doctor\'s name for the new copy first');return}
+  if(!e.hpi.length||!e.course.length){eMsg('Complaints and course cannot be empty');return}
+  const m=JSON.parse(JSON.stringify(t));delete m.user;
+  Object.assign(m,e,{id:'u'+Date.now().toString(36),n:procOf(t)+' ('+doc.slice(0,60)+')',p:procOf(t),src:'Your own template'});
+  TS.mine.push(m);$('eDoc').value='';refresh(m.id);tplPersist().then(x=>eMsg('New template saved. '+x));
+}
+function eOrig(){const t=cur();if(!TS.over[t.id])return;delete TS.over[t.id];refresh(t.id);tplPersist().then(x=>eMsg('Back to the original. '+x.replace('Saved','Change saved')))}
+function eDel(){const t=cur();if(!t.user)return;if(!confirm('Delete your template "'+t.n+'"?'))return;TS.mine=TS.mine.filter(m=>m.id!==t.id);const p=procOf(t);applyTpl();const nx=T.find(x=>procOf(x)===p)||T[0];S.f={};refresh(nx.id);tplPersist().then(x=>eMsg('Deleted. '+x.replace('Saved','Change saved')))}
+applyTpl();
+if(window.claude&&typeof claude.use==='function'){
+  claude.use('db').then(db=>{
+    if(!db)return;let first=true;
+    db.collection('templates').onSnapshot(q=>{
+      if(q.metadata&&q.metadata.fromCache)return;
+      const o={over:{},mine:[]};q.docs.forEach(d=>{const x=d.data();try{const r=JSON.parse(x.rec);if(x.kind==='over')o.over[x.tid]=r;else if(x.kind==='mine')o.mine.push(r)}catch(e){}});
+      let c=tsClean(o);
+      if(first){first=false;const L=tsGet();let add=false;Object.keys(L.over).forEach(k=>{if(!c.over[k]){c.over[k]=L.over[k];add=true}});L.mine.forEach(m=>{if(!c.mine.some(x=>x.id===m.id)){c.mine.push(m);add=true}});TS=c;if(add){dbh=dbh||db;tplPersist()}}
+      else TS=c;
+      const id=S.id;applyTpl();if(T.some(t=>t.id===id)){drawList();drawFields();drawBoxes()}else pick('age');
     },()=>{});
   }).catch(()=>{});
 }
@@ -934,7 +1022,7 @@ function drawList(){
   }).join('')||'<p class="note">No case matches.</p>';
 }
 function drawFields(){
-  const t=cur();$('tname').textContent=t.n;$('tsrc').textContent=t.src||'Drafted by Claude for your review';
+  const t=cur();$('tname').textContent=t.n;$('tsrc').textContent=(t.src||'Drafted by Claude for your review')+(TS.over[t.id]?' · edited by you':'');
   $('fields').innerHTML=fieldsOf(t).map(([k,ty,l])=>{
     const lb=esc(l||LAB[k]),v=S.f[k]??'';
     if(ty==='pm') return `<div class="wide"><b style="font-size:14px">Past history</b><div class="pm">${PMH.map((p,i)=>`<label><input type="checkbox" id="pm${i}" data-pm="${i}"${S.f.pm&&S.f.pm[i]?' checked':''}> ${esc(p.charAt(0)+p.slice(1).toLowerCase())}</label>`).join('')}</div></div>`;
@@ -942,6 +1030,7 @@ function drawFields(){
     if(ty==='area') return `<label class="wide">${lb}<textarea id="f_${k}" data-k="${k}" rows="2">${esc(v)}</textarea></label>`;
     return `<label>${lb}<input type="${ty}" id="f_${k}" data-k="${k}" value="${esc(v)}"></label>`;
   }).join('');
+  drawEdit();
 }
 function drawBoxes(){
   const o=gen();
@@ -987,10 +1076,14 @@ document.addEventListener('click',e=>{
   else if(b.id==='copyAll'){copy(BOX.map(([k,l])=>l.toUpperCase()+':\n'+$('t_'+k).value).join('\n\n'),b)}
   else if(b.id==='resetEd'){S.ed={};update()}
   else if(b.id==='dSave')saveDoc();
+  else if(b.id==='eSave')eSave();
+  else if(b.id==='eNew')eNew();
+  else if(b.id==='eOrig')eOrig();
+  else if(b.id==='eDel')eDel();
   else if(b.id==='dDel')delDoc();
   else if(b.id==='dNew'){editDoc(null);msg('')}
   else if(b.id==='dFromBox'){$('dMeds').value=$('t_med').value.split('\nOTHER HOME MEDICATIONS:')[0].split('\n').filter(l=>!/^CONTINUE OTHER REGULAR HOME/.test(l)).join('\n');msg('Medicines copied in. Type the name and save.')}
-  else if(b.id==='bCopy'){copy(JSON.stringify(saved),b)}
+  else if(b.id==='bCopy'){copy(JSON.stringify(backupObj()),b)}
   else if(b.id==='bSave')saveFile(b);
   else if(b.id==='bOpen')$('bFile').click();
   else if(b.id==='bRestore')restore();
