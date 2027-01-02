@@ -786,6 +786,15 @@ C('tlhonly_c','Obs & Gyn','TLH',{dx1:'ADENOMYOSIS WITH ABNORMAL UTERINE BLEEDING
  tests:['CBC','CRP','CHEST X-RAY PA VIEW'],rep:7,rev:7,
  sos:'REPORT TO ER SOS, ESPECIALLY IF FEVER RETURNS, BREATHLESSNESS INCREASES, CHEST PAIN OR DROWSINESS',
  meds:['TAB. AMOXICILLIN 500 MG + CLAVULANIC ACID 125 MG 1 TABLET THREE TIMES DAILY, AFTER FOOD, FOR 5 DAYS','TAB. AZITHROMYCIN 500 MG 1 TABLET ONCE DAILY, AFTER FOOD, FOR 3 DAYS','TAB. AMBROXOL 30 MG 1 TABLET THREE TIMES DAILY, AFTER FOOD, FOR 5 DAYS','TAB. PARACETAMOL 650 MG 1 TABLET SOS FOR FEVER (MAXIMUM THREE TIMES DAILY), AFTER FOOD',M.panto5]},
+{id:'chemo_linkon',g:'Oncology',k:'m',n:'Chemotherapy cycle, soft tissue sarcoma (Dr. Linkon Biswas)',p:'Chemotherapy cycle, soft tissue sarcoma',src:'From Dr. Linkon Biswas\'s handwritten discharge sheet',
+ x:[{k:'site',l:'Tumour site',d:''},{k:'cyc',l:'Cycle number',d:''},{k:'prev',l:'Previous cycles',d:''},{k:'vit',l:'Vitals on admission (pulse, BP, SpO2)',d:''},{k:'labs',l:'Hb, TLC, platelet',d:''},{k:'idose',l:'Ifosfamide dose',d:''},{k:'ddose',l:'Doxorubicin dose',d:''},{k:'rv',l:'Review after',d:'2 (TWO) WEEKS'}],
+ dx:'SOFT TISSUE SARCOMA {site}\nADMITTED FOR {cyc} CYCLE OF CHEMOTHERAPY (IFOSFAMIDE + DOXORUBICIN)',
+ hpi:['PATIENT, A KNOWN CASE OF SOFT TISSUE SARCOMA {site}, WAS ADMITTED ELECTIVELY FOR {cyc} CYCLE OF CHEMOTHERAPY','PATIENT HAS RECEIVED {prev} PREVIOUS CYCLES OF IFOSFAMIDE + DOXORUBICIN','NO FRESH COMPLAINTS ON ADMISSION'],
+ pmx:'KNOWN CASE OF SOFT TISSUE SARCOMA {site}, [OPERATED ON (DATE) / NOT OPERATED]',
+ course:['PATIENT WAS ADMITTED ON {adm} FOR {cyc} CYCLE OF CHEMOTHERAPY','ON ADMISSION, PATIENT WAS AFEBRILE AND HEMODYNAMICALLY STABLE. {vit}','PRE-CHEMOTHERAPY INVESTIGATIONS (CBC, LFT, UREA, CREATININE) WERE WITHIN ACCEPTABLE LIMITS. {labs}','PATIENT RECEIVED {cyc} CYCLE OF CHEMOTHERAPY WITH INJ. IFOSFAMIDE {idose} AND INJ. DOXORUBICIN {ddose}, WITH [MESNA], IV HYDRATION AND ANTIEMETIC COVER','PATIENT TOLERATED THE CHEMOTHERAPY WELL WITHOUT ANY SIGNIFICANT ADVERSE EVENT','LOCAL WOUND WAS DRESSED REGULARLY'],
+ cwt:'PATIENT TOLERATED CHEMOTHERAPY WELL, IS AFEBRILE, CLINICALLY AND HEMODYNAMICALLY STABLE, AND IS BEING DISCHARGED IN SATISFACTORY CONDITION',
+ af:['REST AND NUTRITIOUS DIET','REGULAR DRESSING OF WOUND','METROGYL-P OINTMENT TO BE APPLIED ON THE WOUND AS EXPLAINED','REVIEW AFTER {rv} WITH CBC, LFT, UREA AND CREATININE REPORTS','IN CASE OF FEVER, BLEEDING, VOMITING OR ANY EMERGENCY, REPORT TO EMERGENCY SOS'],
+ meds:['TAB. PAN 40 MG 1 TABLET, ONCE DAILY, BEFORE BREAKFAST, FOR 7 DAYS','TAB. ONDANSETRON 8 MG 1 TABLET, TWO TIMES DAILY, FOR 5 DAYS','TAB. DEXAMETHASONE 4 MG 1 TABLET, ONCE DAILY, AFTER BREAKFAST, FOR 3 DAYS','TAB. MULTIVITAMIN 1 TABLET, ONCE DAILY, AFTER MEAL, TO CONTINUE','TAB. IRON AND FOLIC ACID 1 TABLET, TWO TIMES DAILY, AFTER MEAL, TO CONTINUE','INJ. G-CSF 300 MCG UNDER THE SKIN, ONCE DAILY, FOR 2 DAYS']},
 /* ---- Blank ---- */
 {id:'blank',g:'Other',n:'Blank (write your own)',dur:'',
  dx:'[DIAGNOSIS]',cc:'[COMPLAINTS]',hpi:['[COMPLAINTS] FOR {dur}'],exam:'',inv:'',tx:'',
@@ -870,7 +879,7 @@ function gen(){
   const ks=PMH.filter((p,i)=>pm[i]);
   const px=String(f.pmx||'').split('\n').filter(l=>l.trim());
   const kc=ks.length?['KNOWN CASE OF '+(ks.length>1?ks.slice(0,-1).join(', ')+' AND '+ks[ks.length-1]:ks[0])]:[];
-  o.pmh=fmt([...kc,...px].join('\n')||'NO SIGNIFICANT PAST MEDICAL HISTORY');
+  o.pmh=fmt(fill([...kc,...px].join('\n'))||'NO SIGNIFICANT PAST MEDICAL HISTORY');
   o.al=fmt(String(f.al||'').trim()||'NOT KNOWN');
   const c=t.course||defCourse(t);
   o.course=fmt(fill(c.join('\n'))).split('\n').join(' ');
@@ -1039,7 +1048,7 @@ if(window.claude&&typeof claude.use==='function'){
   }).catch(()=>{});
 }
 
-const GORDER=['Medicine','Surgery','Orthopaedics','Obs & Gyn','ENT','Other'];
+const GORDER=['Medicine','Surgery','Orthopaedics','Obs & Gyn','ENT','Oncology','Other'];
 function procOf(t){return t.p||t.n.replace(/\s*\([^)]*\)\s*$/,'')}
 function tagOf(t){const m=/\(([^)]*)\)\s*$/.exec(t.n);return t.p&&!t.src?'Claude\'s draft':(m?m[1]:t.n)}
 function drawList(){
